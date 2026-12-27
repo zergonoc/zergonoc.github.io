@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>zergonoc profile</title>
+    <meta name="description" content="zergonoc: links, music and a bit about me">
+    <meta property="og:title" content="zergonoc">
+    <meta property="og:image" content="https://zergonoc.github.io/pfp.jpg">
+    <link rel="icon" href="pfp.jpg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=JetBrains+Mono&display=swap');
+        body {
+            background: #000;
+            margin: 0;
+            overflow: hidden;
+            color: white;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        #overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: black;
+            cursor: pointer;
+            touch-action: none;
+        }
+        
+        #intro-root, #intro-root .fill { position: absolute; inset: 0; }
+        
+        .click-anywhere {
+            position: absolute;
+            bottom: 12%;
+            pointer-events: none;
+            font-size: 10px;
+            letter-spacing: 0.5em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.8);
+            animation: pulse 2s infinite;
+            z-index: 1000;
+        }
+        
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 0.4;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+        
+        #site-wrapper {
+            opacity: 0;
+            transform: scale(1.05);
+            transition: all 1s cubic-bezier(0.23, 1, 0.32, 1);
+            visibility: hidden;
+        }
+        
+        .glass-card {
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .bg-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+        
+        
+        input[type=range] {
+            accent-color: #ffffff;
+            height: 4px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+        
+        .control-label {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 6px;
+        }
+        
+        .social-btn {
+            background-color: transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .social-btn:hover {
+            background-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+        /* Улучшенный Плеер */
+        
+        .vinyl-container { display: inline-flex; align-items: center; gap: 0; padding: 5px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); border-radius: 2rem; margin: 0 auto 2rem; cursor: pointer; min-width: 50px; max-width: 50px; overflow: hidden; white-space: nowrap; transition: all .5s cubic-bezier(.175,.885,.32,1.275); animation: jelly-out .6s ease; }
+        .vinyl-container:is(:hover, :has(:focus-visible)) { background: rgba(255,255,255,.08); gap: 12px; padding-right: 8px; max-width: min(340px, 100%); animation: jelly-in .65s ease; }
+        .song-info-wrapper { display: flex; align-items: center; gap: 12px; min-width: 0; overflow: hidden; opacity: 0; transition: opacity .3s ease; }
+        .vinyl-container:is(:hover, :has(:focus-visible)) .song-info-wrapper { opacity: 1; }
+        #play-btn { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.1); font-size: 10px; cursor: pointer; }
+        .dock { display: flex; flex-wrap: wrap; justify-content: center; gap: 0; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; padding: 6px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); border-radius: 2rem; }
+        .bg-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,.5); cursor: pointer; }
+        .bg-dot[aria-pressed="true"] { background: #fff; }
+        @keyframes jelly-in { 30% { transform: scale(1.1,.82); } 50% { transform: scale(.93,1.14); } 70% { transform: scale(1.04,.95); } }
+        @keyframes jelly-out { 30% { transform: scale(.86,1.16); } 50% { transform: scale(1.12,.88); } 70% { transform: scale(.96,1.05); } }
+        @keyframes wiggle { 25% { rotate: -16deg; scale: 1.2; } 50% { rotate: 12deg; } 75% { rotate: -6deg; } }
+        @media (min-width: 768px) { .dock { gap: 4px !important; } }
+        #song-box { overflow: hidden; transition: width .5s cubic-bezier(.34,1.35,.64,1); }
+        /* запас справа, чтобы курсив не обрезался */
+        #song-inner { display: inline-block; vertical-align: top; padding-right: 6px; }
+        #song-inner.marquee { animation: marquee 4s ease-in-out infinite alternate; }
+        @keyframes marquee { 0%, 15% { translate: 0; } 85%, 100% { translate: var(--shift); } }
+        :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+        
+        .vinyl-wrapper {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            z-index: 2;
+        }
+        
+        .vinyl-disc {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: repeating-radial-gradient(#111, #111 2px, #181818 3px, #111 4px);
+            animation: spin 3s linear infinite;
+            animation-play-state: paused;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .vinyl-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 10px;
+            height: 10px;
+            background: #fff;
+            border-radius: 50%;
+            border: 2px solid #000;
+        }
+        
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <audio id="bg-music" preload="none"></audio>
+    <video id="bg-video" class="bg-video" src="forest.mp4" poster="forest.jpg" autoplay muted loop playsinline></video>
+    <div class="fixed inset-0 bg-black/50 z-[-1]"></div>
+
+    <div id="overlay" role="button" tabindex="0" aria-label="Enter site">
+        <div class="click-anywhere">CLICK ANYWHERE</div>
+        <div id="intro-root"></div>
+    </div>
+
+    <div id="site-wrapper" class="relative min-h-screen flex items-center justify-center p-4">
+        <main class="w-full max-w-xl z-10 text-center">
+            <div id="main-card" class="glass-card rounded-[3rem] p-6 md:p-12 shadow-2xl" style="background-color: rgba(255, 255, 255, 0.03);">
+                <div class="relative inline-block mb-6">
+                    <div class="absolute inset-0 bg-white rounded-full blur-3xl opacity-10 animate-pulse"></div>
+                    <video src="pfp.mp4" poster="pfp.jpg" autoplay muted loop playsinline aria-label="zergonoc avatar" class="relative w-28 h-28 md:w-32 md:h-32 rounded-full border border-white/20 shadow-2xl object-cover"></video>
+                </div>
+
+                <div id="nickname-container" class="text-4xl md:text-5xl font-bold mb-3 tracking-tighter h-12 md:h-16"></div>
+                <div id="typing-text" class="text-md text-gray-400 mb-8 min-h-[3rem] mono"></div>
+
+                <div class="dock mb-8">
+                    <a href="https://steamcommunity.com/id/zergonoc" target="_blank" rel="noopener" aria-label="Steam" title="Steam" class="social-btn rounded-full w-11 h-11 md:w-14 md:h-14 flex items-center justify-center"><img src="steam.png" alt="" class="w-6 h-6 md:w-7 md:h-7 opacity-80"></a>
+                    <a href="https://www.tiktok.com/@zergonoc" target="_blank" rel="noopener" aria-label="TikTok" title="TikTok" class="social-btn rounded-full w-11 h-11 md:w-14 md:h-14 flex items-center justify-center"><img src="tiktok.png" alt="" class="w-6 h-6 md:w-7 md:h-7 opacity-80"></a>
+                    <a href="https://t.me/zergonoc" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram" class="social-btn rounded-full w-11 h-11 md:w-14 md:h-14 flex items-center justify-center"><img src="telegram.png" alt="" class="w-6 h-6 md:w-7 md:h-7 opacity-80"></a>
+                    <a href="https://www.youtube.com/@zergonoc" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube" class="social-btn rounded-full w-11 h-11 md:w-14 md:h-14 flex items-center justify-center"><svg class="w-6 h-6 md:w-7 md:h-7 fill-white/80" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a>
+                    <a href="https://twitch.tv/zergonoc" target="_blank" rel="noopener" aria-label="Twitch" title="Twitch" class="social-btn rounded-full w-11 h-11 md:w-14 md:h-14 flex items-center justify-center"><svg class="w-6 h-6 md:w-7 md:h-7 fill-white/80" viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.857L10.286 17.143V14.57H6.429V1.714h14.142z"/></svg></a>
+                    <a href="https://scoresaber.com/u/76561199015653159?sort=recent" target="_blank" rel="noopener" aria-label="ScoreSaber" title="ScoreSaber" class="social-btn rounded-full w-11 h-11 md:w-14 md:h-14 flex items-center justify-center"><img src="scoresaber.png" alt="" class="w-6 h-6 md:w-7 md:h-7 opacity-80"></a>
+                </div>
+
+                <div class="flex justify-center">
+                    <div id="next-track-btn" class="vinyl-container" title="Click to skip">
+                        <button type="button" class="vinyl-wrapper" aria-label="Next track">
+                            <div id="vinyl" class="vinyl-disc"></div>
+                            <div class="vinyl-center"></div>
+                        </button>
+                        <div class="song-info-wrapper">
+                            <div id="song-box" class="text-left min-w-0">
+                                <div id="song-inner">
+                                <p class="text-[8px] text-white/40 mono uppercase tracking-widest">Now Playing</p>
+                                <p id="song-name" class="text-[11px] font-bold mono text-white/80 italic"></p>
+                                </div>
+                            </div>
+                            <button type="button" id="play-btn" aria-label="Pause" title="Pause">❚❚</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-white/10">
+                    <div class="flex flex-col"><span class="control-label mono">Volume</span><input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.5"></div>
+                    <div class="flex flex-col"><span class="control-label mono">Card Opacity</span><input type="range" id="opacity-slider" min="0" max="1" step="0.01" value="1"></div>
+                    <div id="bg-picker" class="md:col-span-2" hidden>
+                        <p class="control-label mono">Background</p>
+                        <div id="bg-dots" class="flex justify-center gap-3"></div>
+                    </div>
+                </div>
+            </div>
+            <p class="mt-8 text-gray-400 mono text-[10px] uppercase tracking-[0.4em]">© 2026 zergonoc</p>
+        </main>
+    </div>
+
+    <script src="intro.js"></script>
+    <script>
+        const songs = [{
+            path: 'track.mp3',
+            name: 'Something You Say',
+            artist: 'Isaac Holmes'
+        }, {
+            path: 'track2.mp3',
+            name: 'The 30th',
+            artist: 'Billie Eilish'
+        }, {
+            path: 'track3.mp3',
+            name: 'Not Anywhere',
+            artist: 'Alex G'
+        }, {
+            path: 'track4.mp3',
+            name: 'Endless',
+            artist: 'Lena Raine'
+        }, {
+            path: 'track5.mp3',
+            name: 'Impostor Syndrome',
+            artist: 'Sidney Gish'
+        }];
+        let currentTrackIdx = Math.floor(Math.random() * songs.length);
+
+        // ЛОГИКА
+        const overlay = document.getElementById('overlay');
+        const wrapper = document.getElementById('site-wrapper');
+        const audio = document.getElementById('bg-music');
+        const volSlider = document.getElementById('volume-slider');
+        const opaSider = document.getElementById('opacity-slider');
+        const mainCard = document.getElementById('main-card');
+        const vinyl = document.getElementById('vinyl');
+        const songLabel = document.getElementById('song-name');
+        const nextBtn = document.getElementById('next-track-btn');
+
+        const playBtn = document.getElementById('play-btn');
+        const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+        try { volSlider.value = localStorage.getItem('volume') ?? 0.5; } catch (e) {}
+        let entered = false;
+
+        const songBox = document.getElementById('song-box');
+        const songInner = document.getElementById('song-inner');
+
+        // ширина задаётся числом, чтобы плашка меняла размер плавно
+        function fitTitle() {
+            const max = Math.min(340, nextBtn.parentElement.clientWidth) - 105;
+            const width = songInner.offsetWidth;
+            songBox.style.width = `${Math.min(width, max)}px`;
+            songInner.style.setProperty('--shift', `${Math.min(0, max - width)}px`);
+            songInner.classList.toggle('marquee', width > max);
+        }
+        window.addEventListener('resize', fitTitle);
+        // срабатывает и когда меняется трек, и когда догружаются шрифт и стили
+        new ResizeObserver(fitTitle).observe(songInner);
+
+        function updateTrack() {
+            const track = songs[currentTrackIdx];
+            audio.src = track.path;
+            songLabel.innerHTML = `${track.name} — <span class="opacity-60">${track.artist}</span>`;
+            fitTitle();
+            if (entered) {
+                gsap.fromTo(songInner, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'back.out(2)' });
+                audio.play().catch(() => {});
+                gsap.fromTo(vinyl, {
+                    scale: 0.8
+                }, {
+                    scale: 1,
+                    duration: 0.5,
+                    ease: "back.out(2)"
+                });
+            }
+        }
+        updateTrack();
+
+        overlay.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); overlay.click(); }
+        });
+        overlay.addEventListener('click', () => {
+            if (entered) return;
+            entered = true;
+            audio.play().catch(() => {});
+            audio.volume = volSlider.value;
+            gsap.to(overlay, {
+                opacity: 0,
+                duration: 1.2,
+                onComplete: () => {
+                    overlay.style.display = 'none';
+                    window.unmountIntro?.();
+                    setTimeout(startTyping, 700);
+                    document.body.style.overflow = 'auto';
+                    wrapper.style.visibility = 'visible';
+                    gsap.to(wrapper, {
+                        opacity: 1,
+                        scale: 1,
+                        duration: 1.5,
+                        ease: "expo.out"
+                    });
+                }
+            });
+        });
+
+        nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            currentTrackIdx = (currentTrackIdx + 1) % songs.length;
+            updateTrack();
+        });
+        volSlider.addEventListener('input', (e) => { audio.volume = e.target.value; save('volume', e.target.value); });
+        playBtn.addEventListener('click', (e) => { e.stopPropagation(); audio.paused ? audio.play() : audio.pause(); });
+        audio.addEventListener('ended', () => nextBtn.click());
+        for (const type of ['play', 'pause']) audio.addEventListener(type, () => {
+            vinyl.style.animationPlayState = audio.paused ? 'paused' : 'running';
+            playBtn.textContent = audio.paused ? '▶' : '❚❚';
+            playBtn.setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
+            playBtn.title = playBtn.getAttribute('aria-label');
+        });
+        opaSider.addEventListener('input', (e) => {
+            const v = e.target.value, st = mainCard.style;
+            st.backgroundColor = `rgba(255,255,255,${0.03 * v})`;
+            st.borderColor = `rgba(255,255,255,${0.1 * v})`;
+            st.backdropFilter = st.webkitBackdropFilter = `blur(${25 * v}px)`;
+            st.boxShadow = `0 25px 50px -12px rgba(0,0,0,${0.25 * v})`;
+        });
+
+        // ФОНЫ: положи рядом bg2.mp4, bg3.mp4, bg4.mp4, и кнопки появятся сами
+        const bgVideo = document.getElementById('bg-video');
+        const picker = document.getElementById('bg-picker');
+        let savedBg = null;
+        try { savedBg = localStorage.getItem('bg'); } catch (e) {}
+
+        function setBackground(name) {
+            bgVideo.poster = name === 'forest' ? 'forest.jpg' : '';
+            bgVideo.src = `${name}.mp4`;
+            bgVideo.play().catch(() => {});
+            save('bg', name);
+            dots.forEach((d) => d.setAttribute('aria-pressed', d.dataset.name === name));
+        }
+
+        const dots = ['forest', 'bg2', 'bg3', 'bg4'].map((name, i) => {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'bg-dot';
+            dot.hidden = true;
+            dot.dataset.name = name;
+            dot.setAttribute('aria-label', `Background ${i + 1}`);
+            dot.setAttribute('aria-pressed', i === 0);
+            dot.onclick = () => setBackground(name);
+            document.getElementById('bg-dots').append(dot);
+
+            const probe = document.createElement('video');
+            probe.preload = 'metadata';
+            probe.onloadedmetadata = () => {
+                dot.hidden = false;
+                picker.hidden = dots.filter((d) => !d.hidden).length < 2;
+                if (name === savedBg && name !== 'forest') setBackground(name);
+            };
+            probe.src = `${name}.mp4`;
+            return dot;
+        });
+
+        // ПЕЧАТАЮЩИЙСЯ ТЕКСТ
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        const phrases = ['Small Developer from Russia', 'Lol', 'Check my links below', 'Thanks for visiting!', 'Have a nice day!', 'zergonoc was here :)', 'Click the vinyl to skip', 'Alex G is love, Alex G is life', 'I made this site in 2 days', 'This is not a template, I coded it myself', 'I hope you like it!', 'my favorite game is Portal 2', 'I also really liked Reanimal', 'Ну и чего ты смотришь тут, иди на ссылки переходи', ];
+
+        function typingLine(el, char) {
+            const text = document.createTextNode(''), cursor = document.createElement('span');
+            cursor.className = 'animate-pulse';
+            cursor.textContent = char;
+            el.replaceChildren(text, cursor);
+            return { text, cursor };
+        }
+
+        async function typeNickname(el) {
+            const steps = [['z',350],['ze',150],['zer',150],['zerf',250],['zer',200],['zerg',150],['zergo',150],['zergon',150],['zergono',150],['zergonoc',150],['zergonocv',350],['zergonoc',150]];
+            const line = typingLine(el, '|');
+            for (const [t, d] of steps) { await wait(d); line.text.nodeValue = t; }
+            line.cursor.remove();
+        }
+
+        async function typePhrases(el) {
+            const line = typingLine(el, '_');
+            for (let i = 0; ; i = (i + 1) % phrases.length) {
+                for (let n = 1; n <= phrases[i].length; n++) { line.text.nodeValue = phrases[i].slice(0, n); await wait(70); }
+                await wait(2500);
+                for (let n = phrases[i].length - 1; n >= 0; n--) { line.text.nodeValue = phrases[i].slice(0, n); await wait(30); }
+            }
+        }
+
+        async function startTyping() {
+            await typeNickname(document.getElementById('nickname-container'));
+            typePhrases(document.getElementById('typing-text'));
+        }
+    </script>
+    <script src="fx.js"></script>
+</body>
+
+</html>
