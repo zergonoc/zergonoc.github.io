@@ -1,4 +1,4 @@
-// эффекты: dock, наклон карточки, расшифровка названия, прогресс трека, ScoreSaber
+// эффекты: dock, наклон карточки, расшифровка названия, прогресс трека
 (() => {
 const $ = (q) => document.querySelector(q);
 const audio = $('#bg-music'), card = $('#main-card') || mainCard, name = $('#song-name'), dock = $('.dock');
@@ -56,11 +56,4 @@ seek.addEventListener('input', () => { if (audio.duration) audio.currentTime = s
 audio.addEventListener('timeupdate', () => { seek.value = audio.duration ? audio.currentTime / audio.duration * 1000 : 0; fill(); });
 audio.addEventListener('emptied', () => { seek.value = 0; fill(); });
 
-// ScoreSaber: stats.json обновляет GitHub Actions
-fetch('stats.json', { cache: 'no-cache' }).then((r) => r.json()).then((s) => {
-  const p = document.createElement('p');
-  p.className = 'mono text-[11px] text-white/60 mb-3';
-  p.textContent = `ScoreSaber · Global #${s.rank.toLocaleString('en')} · ${s.country || 'country'} #${s.countryRank.toLocaleString('en')} · ${Math.round(s.pp).toLocaleString('en')}pp`;
-  dock.before(p);
-}).catch(() => {});
 })();
