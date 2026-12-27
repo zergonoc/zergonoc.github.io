@@ -1,0 +1,30 @@
+name: ScoreSaber stats
+on:
+  schedule: [{ cron: '17 5 * * *' }]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch stats
+        run: |
+          cat > /tmp/s.mjs <<'JS'
+          import { writeFileSync } from 'fs';
+          const res = await fetch('https://scoresaber.com/api/v2/players/76561199015653159/basic');
+          const data = await res.json();
+          console.log(JSON.stringify(data));
+          const find = (o, k) => o && typeof o === 'object' ? (k in o ? o[k] : Object.values(o).map((v) => find(v, k)).find((v) => v !== undefined)) : undefined;
+          const s = { rank: find(data, 'rank'), countryRank: find(data, 'countryRank'), pp: find(data, 'pp') ?? find(data, 'totalPP'), country: find(data, 'country') };
+          if (![s.rank, s.countryRank, s.pp].every(Number.isFinite)) throw new Error('unexpected response format');
+          writeFileSync('stats.json', JSON.stringify(s));
+          JS
+          node /tmp/s.mjs
+      - name: Commit
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add stats.json
+          git diff --cached --quiet || (git commit -m "update ScoreSaber stats" && git push)
